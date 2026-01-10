@@ -1,0 +1,53 @@
+class Course:
+    def __init__(self, course_id, name):
+        self.course_id = course_id
+        self.name = name
+        self.prerequisites = []
+
+class CourseManagementSystem:
+    def __init__(self):
+        self.courses = {}
+
+    def addCourse(self, course_id, name):
+        if course_id not in self.courses:
+            self.courses[course_id] = Course(course_id, name)
+
+    def _has_cycle(self, start_id, target_id):
+        if start_id == target_id:
+            return True
+        for prereq in self.courses[start_id].prerequisites:
+            if self._has_cycle(prereq.course_id, target_id):
+                return True
+        return False
+
+    def addPrerequisite(self, course_id, prerequisite_id):
+        if course_id in self.courses and prerequisite_id in self.courses:
+            if course_id == prerequisite_id:
+                return
+            if not self._has_cycle(prerequisite_id, course_id):
+                self.courses[course_id].prerequisites.append(self.courses[prerequisite_id])
+
+    def removeCourse(self, course_id):
+        if course_id in self.courses:
+            del self.courses[course_id]
+            for c in self.courses.values():
+                c.prerequisites = [p for p in c.prerequisites if p.course_id != course_id]
+
+    def listPrerequisites(self, course_id):
+        if course_id not in self.courses:
+            return []
+        
+        prereqs = set()
+        def collect(curr_id):
+            for p in self.courses[curr_id].prerequisites:
+                if p.course_id not in prereqs:
+                    prereqs.add(p.course_id)
+                    collect(p.course_id)
+        
+        collect(course_id)
+        return list(prereqs)
+
+    def canEnroll(self, course_id, completed_courses):
+        all_required = self.listPrerequisites(course_id)
+        completed_set = set(completed_courses)
+        return all(p in completed_set for p in all_required)
